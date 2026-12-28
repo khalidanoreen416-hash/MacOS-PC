@@ -10,7 +10,8 @@ apt-get update
 apt-get install -y wine32:i386 || true
 
 echo ">>> Installing WhiteSur macOS GTK Theme..."
-git clone --depth=1 https://github.com /tmp/whitesur
+THEME_REPO="https://github.com"
+git clone --depth=1 "$THEME_REPO" /tmp/whitesur
 /tmp/whitesur/install.sh -c Dark -c Light
 rm -rf /tmp/whitesur
 
