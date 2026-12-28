@@ -13,7 +13,7 @@ jobs:
       - name: Install Build & Image Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap xorriso isolinux syslinux-efi squashfs-tools python3-pil fonts-dejavu-core git
+          sudo apt-get install -y live-build debootstrap debian-archive-keyring xorriso isolinux syslinux-efi squashfs-tools python3-pil fonts-dejavu-core git
 
       - name: Generate Custom Boot Splash Image
         run: |
@@ -24,8 +24,14 @@ jobs:
           mkdir -p ~/macos-pc-build
           cd ~/macos-pc-build
           lb config \
+            --mode debian \
             --distribution bookworm \
             --architecture amd64 \
+            --mirror-bootstrap "http://debian.org" \
+            --mirror-chroot "http://debian.org" \
+            --mirror-chroot-security "http://debian.org" \
+            --mirror-binary "http://debian.org" \
+            --mirror-binary-security "http://debian.org" \
             --archive-areas "main contrib non-free non-free-firmware" \
             --iso-application "MacOS PC" \
             --iso-publisher "MacOS PC Project" \
@@ -56,7 +62,6 @@ jobs:
       - name: Install macOS WhiteSur Theme & Setup Boot Logo
         run: |
           cd ~/macos-pc-build
-          # Custom Boot Splash Setup (Plymouth)
           mkdir -p config/includes.chroot/usr/share/plymouth/themes/macospc
           cp $GITHUB_WORKSPACE/splash.png config/includes.chroot/usr/share/plymouth/themes/macospc/splash.png
           
@@ -80,7 +85,6 @@ jobs:
           wallpaper_sprite.SetZ(-100);
           EOF
 
-          # Plymouth ko default set karne ki hook script
           mkdir -p config/hooks/live
           cat << 'EOF' > config/hooks/live/01-plymouth.hook.chroot
           #!/bin/sh
@@ -89,7 +93,6 @@ jobs:
           EOF
           chmod +x config/hooks/live/01-plymouth.hook.chroot
 
-          # Plank Dock (ChromeOS/macOS style bottom dock) auto-start
           mkdir -p config/includes.chroot/etc/skel/.config/autostart
           cat << 'EOF' > config/includes.chroot/etc/skel/.config/autostart/plank.desktop
           [Desktop Entry]
