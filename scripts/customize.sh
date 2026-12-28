@@ -7,7 +7,7 @@ echo -e "ALGO=lz4\nPERCENT=60" > /etc/default/zramswap
 echo ">>> Enabling 32-bit Architecture for Windows .exe (Wine)..."
 dpkg --add-architecture i386
 apt-get update
-apt-get install -y wine32:i386 python3-pil || true
+apt-get install -y wine32:i386 || true
 
 echo ">>> Installing WhiteSur macOS GTK Theme..."
 git clone --depth=1 https://github.com /tmp/whitesur
