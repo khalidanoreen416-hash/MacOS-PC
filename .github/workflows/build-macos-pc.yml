@@ -13,7 +13,7 @@ jobs:
       - name: Install Build & Image Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap debian-archive-keyring xorriso isolinux syslinux-efi squashfs-tools python3-pil fonts-dejavu-core git
+          sudo apt-get install -y live-build debootstrap debian-archive-keyring xorriso isolinux syslinux-efi squashfs-tools python3-pil fonts-dejavu-core
 
       - name: Generate Custom Boot Splash Image
         run: |
@@ -59,7 +59,7 @@ jobs:
           firmware-linux-free
           EOF
 
-      - name: Install macOS WhiteSur Theme & Setup Boot Logo
+      - name: Setup Custom Boot Logo & Auto-Dock
         run: |
           cd ~/macos-pc-build
           mkdir -p config/includes.chroot/usr/share/plymouth/themes/macospc
