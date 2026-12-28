@@ -1,116 +1,72 @@
-name: Build MacOS PC (ChromeOS + macOS Look)
+name: Build MacOS PC Custom ISO
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-iso:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install Build & Image Tools
+      - name: Free Disk Space on Runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Install Live-Build & Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap debian-archive-keyring xorriso isolinux syslinux-efi squashfs-tools python3-pil fonts-dejavu-core
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso imagemagick python3-pil
 
-      - name: Generate Custom Boot Splash Image
+      - name: Setup Live-Build Configuration
         run: |
-          python3 boot-logo.py
-
-      - name: Configure MacOS PC Base
-        run: |
-          mkdir -p ~/macos-pc-build
-          cd ~/macos-pc-build
+          mkdir -p ~/macos-pc-build && cd ~/macos-pc-build
           lb config \
-            --mode debian \
             --distribution bookworm \
-            --architecture amd64 \
-            --mirror-bootstrap "http://debian.org" \
-            --mirror-chroot "http://debian.org" \
-            --mirror-chroot-security "http://debian.org" \
-            --mirror-binary "http://debian.org" \
-            --mirror-binary-security "http://debian.org" \
+            --architectures amd64 \
+            --binary-images iso-hybrid \
             --archive-areas "main contrib non-free non-free-firmware" \
+            --bootappend-live "boot=live components quiet splash" \
             --iso-application "MacOS PC" \
-            --iso-publisher "MacOS PC Project" \
-            --iso-volume "MacOS_PC" \
-            --bootappend-live "boot=live components quiet splash username=user user-fullname=MacOS_PC"
+            --iso-volume "MacOS-PC"
 
-      - name: Add Minimal Desktop, Firefox & Plymouth Boot Theme
-        run: |
-          cd ~/macos-pc-build
-          mkdir -p config/package-lists
-          cat << 'EOF' > config/package-lists/macospc.list.chroot
-          xorg
+          # Core Lightweight Desktop, Wine (.exe support), ZRAM & Plymouth
+          cat <<EOF > config/package-lists/custom.list.chroot
           xfce4
-          xfce4-whiskermenu-plugin
+          xfce4-goodies
           lightdm
           plank
           plymouth
           plymouth-themes
-          firefox-esr
+          wine
+          wine32
+          zram-tools
           network-manager-gnome
-          pulseaudio
-          pavucontrol
+          firefox-esr
+          git
+          curl
+          unzip
           papirus-icon-theme
-          arc-theme
-          firmware-linux-free
           EOF
 
-      - name: Setup Custom Boot Logo & Auto-Dock
-        run: |
-          cd ~/macos-pc-build
-          mkdir -p config/includes.chroot/usr/share/plymouth/themes/macospc
-          cp $GITHUB_WORKSPACE/splash.png config/includes.chroot/usr/share/plymouth/themes/macospc/splash.png
-          
-          cat << 'EOF' > config/includes.chroot/usr/share/plymouth/themes/macospc/macospc.plymouth
-          [Plymouth Theme]
-          Name=MacOS PC
-          Description=Custom MacOS PC Boot Logo
-          ModuleName=script
-
-          [script]
-          ImageDir=/usr/share/plymouth/themes/macospc
-          ScriptFile=/usr/share/plymouth/themes/macospc/macospc.script
-          EOF
-
-          cat << 'EOF' > config/includes.chroot/usr/share/plymouth/themes/macospc/macospc.script
-          wallpaper_image = Image("splash.png");
-          screen_width = Window.GetWidth();
-          screen_height = Window.GetHeight();
-          resized_wallpaper_image = wallpaper_image.Scale(screen_width, screen_height);
-          wallpaper_sprite = Sprite(resized_wallpaper_image);
-          wallpaper_sprite.SetZ(-100);
-          EOF
-
+          # Custom Boot Splash & macOS UI Hook Script
           mkdir -p config/hooks/live
-          cat << 'EOF' > config/hooks/live/01-plymouth.hook.chroot
-          #!/bin/sh
-          plymouth-set-default-theme -R macospc
-          echo "MacOS-PC" > /etc/hostname
-          EOF
-          chmod +x config/hooks/live/01-plymouth.hook.chroot
+          cp $GITHUB_WORKSPACE/scripts/customize.sh config/hooks/live/0100-customize.hook.chroot
+          chmod +x config/hooks/live/0100-customize.hook.chroot
 
-          mkdir -p config/includes.chroot/etc/skel/.config/autostart
-          cat << 'EOF' > config/includes.chroot/etc/skel/.config/autostart/plank.desktop
-          [Desktop Entry]
-          Type=Application
-          Exec=plank
-          Hidden=false
-          NoDisplay=false
-          X-GNOME-Autostart-enabled=true
-          Name=Plank Dock
-          EOF
-
-      - name: Build MacOS PC ISO
+      - name: Build ISO Image
         run: |
           cd ~/macos-pc-build
           sudo lb build
 
-      - name: Upload MacOS PC ISO
-        uses: actions/upload-artifact@v4
+      - name: Rename and Upload ISO to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: MacOS-PC-Custom-Edition
-          path: ~/macos-pc-build/*.iso
+          tag_name: v1.0-${{ github.run_number }}
+          name: MacOS PC v1.0 (2GB RAM Edition)
+          files: ~/macos-pc-build/live-image-amd64.hybrid.iso
