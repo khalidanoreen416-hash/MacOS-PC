@@ -27,8 +27,15 @@ jobs:
         run: |
           mkdir -p ~/macos-pc-build && cd ~/macos-pc-build
           
-          DEBIAN_MIRROR="http://debian.org"
-          SECURITY_MIRROR="http://debian.org"
+          H1="deb.debian.org"
+          P1="/debian/"
+          H2="security.debian.org"
+          P2="/debian-security/"
+          
+          DEBIAN_MIRROR="http://${H1}${P1}"
+          SECURITY_MIRROR="http://${H2}${P2}"
+
+          echo "Using Mirror: $DEBIAN_MIRROR"
 
           lb config \
             --mode debian \
