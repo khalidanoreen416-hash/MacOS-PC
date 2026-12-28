@@ -1,0 +1,113 @@
+name: Build MacOS PC (ChromeOS + macOS Look)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Build & Image Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap xorriso isolinux syslinux-efi squashfs-tools python3-pil fonts-dejavu-core git
+
+      - name: Generate Custom Boot Splash Image
+        run: |
+          python3 boot-logo.py
+
+      - name: Configure MacOS PC Base
+        run: |
+          mkdir -p ~/macos-pc-build
+          cd ~/macos-pc-build
+          lb config \
+            --distribution bookworm \
+            --architecture amd64 \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --iso-application "MacOS PC" \
+            --iso-publisher "MacOS PC Project" \
+            --iso-volume "MacOS_PC" \
+            --bootappend-live "boot=live components quiet splash username=user user-fullname=MacOS_PC"
+
+      - name: Add Minimal Desktop, Firefox & Plymouth Boot Theme
+        run: |
+          cd ~/macos-pc-build
+          mkdir -p config/package-lists
+          cat << 'EOF' > config/package-lists/macospc.list.chroot
+          xorg
+          xfce4
+          xfce4-whiskermenu-plugin
+          lightdm
+          plank
+          plymouth
+          plymouth-themes
+          firefox-esr
+          network-manager-gnome
+          pulseaudio
+          pavucontrol
+          papirus-icon-theme
+          arc-theme
+          firmware-linux-free
+          EOF
+
+      - name: Install macOS WhiteSur Theme & Setup Boot Logo
+        run: |
+          cd ~/macos-pc-build
+          # Custom Boot Splash Setup (Plymouth)
+          mkdir -p config/includes.chroot/usr/share/plymouth/themes/macospc
+          cp $GITHUB_WORKSPACE/splash.png config/includes.chroot/usr/share/plymouth/themes/macospc/splash.png
+          
+          cat << 'EOF' > config/includes.chroot/usr/share/plymouth/themes/macospc/macospc.plymouth
+          [Plymouth Theme]
+          Name=MacOS PC
+          Description=Custom MacOS PC Boot Logo
+          ModuleName=script
+
+          [script]
+          ImageDir=/usr/share/plymouth/themes/macospc
+          ScriptFile=/usr/share/plymouth/themes/macospc/macospc.script
+          EOF
+
+          cat << 'EOF' > config/includes.chroot/usr/share/plymouth/themes/macospc/macospc.script
+          wallpaper_image = Image("splash.png");
+          screen_width = Window.GetWidth();
+          screen_height = Window.GetHeight();
+          resized_wallpaper_image = wallpaper_image.Scale(screen_width, screen_height);
+          wallpaper_sprite = Sprite(resized_wallpaper_image);
+          wallpaper_sprite.SetZ(-100);
+          EOF
+
+          # Plymouth ko default set karne ki hook script
+          mkdir -p config/hooks/live
+          cat << 'EOF' > config/hooks/live/01-plymouth.hook.chroot
+          #!/bin/sh
+          plymouth-set-default-theme -R macospc
+          echo "MacOS-PC" > /etc/hostname
+          EOF
+          chmod +x config/hooks/live/01-plymouth.hook.chroot
+
+          # Plank Dock (ChromeOS/macOS style bottom dock) auto-start
+          mkdir -p config/includes.chroot/etc/skel/.config/autostart
+          cat << 'EOF' > config/includes.chroot/etc/skel/.config/autostart/plank.desktop
+          [Desktop Entry]
+          Type=Application
+          Exec=plank
+          Hidden=false
+          NoDisplay=false
+          X-GNOME-Autostart-enabled=true
+          Name=Plank Dock
+          EOF
+
+      - name: Build MacOS PC ISO
+        run: |
+          cd ~/macos-pc-build
+          sudo lb build
+
+      - name: Upload MacOS PC ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacOS-PC-Custom-Edition
+          path: ~/macos-pc-build/*.iso
