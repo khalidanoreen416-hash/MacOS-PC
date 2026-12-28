@@ -17,7 +17,6 @@ rm -rf /tmp/whitesur
 echo ">>> Creating Custom Apple + MacOS PC Boot Splash (Plymouth)..."
 mkdir -p /usr/share/plymouth/themes/macos-pc
 
-# Generate Apple-style Logo + "MacOS PC" Text Image via Python
 python3 - << 'EOF'
 from PIL import Image, ImageDraw, ImageFont
 
@@ -25,15 +24,11 @@ W, H = 800, 600
 img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
 draw = ImageDraw.Draw(img)
 
-# Draw minimalist apple silhouette
 draw.ellipse((355, 190, 405, 255), fill=(255, 255, 255, 255))
 draw.ellipse((395, 190, 445, 255), fill=(255, 255, 255, 255))
-# Bite mark
 draw.ellipse((432, 205, 462, 240), fill=(0, 0, 0, 255))
-# Leaf
 draw.pieslice((395, 165, 420, 190), 270, 90, fill=(255, 255, 255, 255))
 
-# Draw "MacOS PC" text below logo
 try:
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 36)
 except:
@@ -47,7 +42,6 @@ draw.text(((W - tw) / 2, 285), text, fill=(255, 255, 255, 255), font=font)
 img.save("/usr/share/plymouth/themes/macos-pc/splash.png")
 EOF
 
-# Plymouth Theme Config
 cat <<EOF > /usr/share/plymouth/themes/macos-pc/macos-pc.plymouth
 [Plymouth Theme]
 Name=MacOS PC
@@ -59,7 +53,6 @@ ImageDir=/usr/share/plymouth/themes/macos-pc
 ScriptFile=/usr/share/plymouth/themes/macos-pc/macos-pc.script
 EOF
 
-# Plymouth Animation Script
 cat <<EOF > /usr/share/plymouth/themes/macos-pc/macos-pc.script
 Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
 Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
@@ -84,7 +77,6 @@ X-GNOME-Autostart-enabled=true
 Name=Plank Dock
 EOF
 
-# Set WhiteSur Theme as Default in XFCE
 mkdir -p /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
 cat <<EOF > /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
 <?xml version="1.0" encoding="UTF-8"?>
