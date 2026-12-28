@@ -21,7 +21,7 @@ jobs:
       - name: Install Live-Build & Debian Keyring
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap debian-archive-keyring squashfs-tools xorriso imagemagick python3-pil
+          sudo apt-get install -y live-build debootstrap debian-archive-keyring squashfs-tools xorriso
 
       - name: Setup Live-Build Configuration
         run: |
@@ -56,6 +56,7 @@ jobs:
           git
           curl
           unzip
+          python3-pil
           papirus-icon-theme
           EOF
 
